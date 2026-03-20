@@ -1,0 +1,16 @@
+confidence_threshold: 0.40
+safe_distance: 1          # pause only when literally adjacent
+cell_size_m: 5.0
+epochs: 15
+patience: 3
+fill_strategy: FAR_TO_NEAR
+dashboard_refresh_interval: 1
+
+# Simulation timing
+step_delay: 0.15          # time per grid step (visible movement)
+dump_duration: 2.0        # pause at cell while dumping (clearly visible)
+exit_duration: 0.5        # time to leave grid after reaching exit col
+reload_min: 5.0           # off-site reload time min
+reload_max: 12.0          # off-site reload time max
+spawn_interval: 4.0       # stagger between truck arrivals (one at a time feel)
+max_fleet_size: 4         # fewer trucks = clearer to watch

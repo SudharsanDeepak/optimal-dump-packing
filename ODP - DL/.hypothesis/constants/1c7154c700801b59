@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\training\trainer.py
+# hypothesis_version: 6.151.9
+
+[0.0, 224, 'binary', 'cpu', 'cuda', 'efficientnet_b0', 'efficientnet_lite', 'inf', 'mobilenetv2', 'train', 'val']

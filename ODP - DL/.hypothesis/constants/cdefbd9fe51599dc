@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\training\evaluator.py
+# hypothesis_version: 6.151.9
+
+[0.02, 1.05, 'Accuracy', 'Agg', 'Confusion Matrix', 'Evaluation Metrics', 'F1', 'Precision', 'Predicted', 'Recall', 'Score', 'True', 'accuracy', 'accuracy_loss.png', 'binary', 'black', 'bottom', 'center', 'confusion_matrix.png', 'cpu', 'cuda', 'darkorange', 'f1', 'green', 'mobilenetv2', 'nearest', 'per_class', 'precision', 'recall', 'red', 'steelblue', 'w']

@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\models.py
+# hypothesis_version: 6.151.9
+
+['BOTTOM_TO_TOP', 'EMPTY', 'FILLED', 'LEFT_TO_RIGHT', 'RESERVED']

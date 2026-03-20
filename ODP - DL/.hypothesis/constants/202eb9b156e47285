@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\inference\engine.py
+# hypothesis_version: 6.151.9
+
+[0.8, '..', 'EMPTY', 'FILLED', 'RGB', 'best_model.pt', 'checkpoints', 'class', 'confidence', 'cpu', 'cuda', 'mobilenetv2']

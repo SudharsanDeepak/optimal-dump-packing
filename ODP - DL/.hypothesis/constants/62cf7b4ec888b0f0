@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\deployment\exporter.py
+# hypothesis_version: 6.151.9
+
+[224, '.', '.onnx', 'CPUExecutionProvider', 'RGB', 'cpu', 'input', 'mobilenetv2', 'output', 'rb', 'wb']

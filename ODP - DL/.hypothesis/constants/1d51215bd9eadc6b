@@ -1,0 +1,4 @@
+# file: B:\Optimal Dump Packing\ODP - DL\odp\dashboard\app.py
+# hypothesis_version: 6.151.9
+
+['/', '/api/grid', '/api/metrics', '/api/trucks', 'REFRESH_INTERVAL', 'assigned_cell', 'collision_avoidances', 'current_cell', 'elapsed_seconds', 'index.html', 'packing_efficiency', 'reassignments', 'status', 'templates', 'truck_id']

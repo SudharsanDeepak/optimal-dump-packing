@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0">
+  <title>ODP Smart Dump Dashboard</title>
+  <style>
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',sans-serif;background:#0d1117;color:#c9d1d9;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+    header{display:flex;align-items:center;gap:12px;padding:8px 18px;background:#161b22;border-bottom:1px solid #30363d;flex-shrink:0}
+    header h1{font-size:.95rem;color:#58a6ff;letter-spacing:1px;white-space:nowrap}
+    #metrics{display:flex;gap:8px;margin-left:auto;flex-wrap:wrap}
+    .mc{background:#21262d;border:1px solid #30363d;border-radius:7px;padding:4px 12px;text-align:center;min-width:90px}
+    .mc .val{font-size:1.2rem;font-weight:700;color:#58a6ff}
+    .mc .lbl{font-size:.58rem;color:#8b949e;text-transform:uppercase;letter-spacing:.5px}
+    #eff-val{color:#3fb950}#reas-val{color:#f85149}
+    main{display:flex;flex:1;overflow:hidden}
+    #cw{flex:1;position:relative;overflow:hidden;background:#0d1117}
+    canvas{display:block;width:100%;height:100%}
+    aside{width:210px;background:#161b22;border-left:1px solid #30363d;display:flex;flex-direction:column;padding:10px;gap:10px;overflow-y:auto;flex-shrink:0}
+    aside h2{font-size:.68rem;color:#8b949e;text-transform:uppercase;letter-spacing:1px}
+    .leg{display:flex;flex-direction:column;gap:4px;margin-top:4px}
+    .li{display:flex;align-items:center;gap:6px;font-size:.72rem}
+    .sw{width:13px;height:13px;border-radius:2px;flex-shrink:0}
+    #tlist{display:flex;flex-direction:column;gap:5px;margin-top:4px}
+    .tc{background:#21262d;border:1px solid #30363d;border-left-width:3px;border-radius:4px;padding:6px 8px;font-size:.7rem}
+    .tc .tid{font-weight:700;font-size:.76rem;margin-bottom:2px}
+    .tc .row{color:#8b949e;margin-top:1px}.tc .row span{color:#c9d1d9}
+    .ph-ENTERING{color:#58a6ff}.ph-MOVING{color:#3fb950}.ph-DUMPING{color:#f85149}
+    .ph-EXITING{color:#d29922}.ph-OFFSITE{color:#555}.ph-WAITING{color:#d29922}
+    #pw{height:4px;background:#21262d;border-radius:2px;overflow:hidden;margin-top:4px}
+    #pb{height:100%;background:linear-gradient(90deg,#238636,#3fb950);width:0%;transition:width .6s}
+    #pl{font-size:.68rem;color:#8b949e;margin-top:3px}
+    .sep{border:none;border-top:1px solid #30363d;margin:2px 0}
+  </style>
+</head>
+<body>
+<header>
+  <h1>&#9935; ODP Smart Dump Monitor</h1>
+  <div id="metrics">
+    <div class="mc"><div class="val" id="eff-val">0.0%</div><div class="lbl">Efficiency</div></div>
+    <div class="mc"><div class="val" id="ela-val">0s</div><div class="lbl">Elapsed</div></div>
+    <div class="mc"><div class="val" id="col-val">0</div><div class="lbl">Avoidances</div></div>
+    <div class="mc"><div class="val" id="reas-val">0</div><div class="lbl">Reassignments</div></div>
+    <div class="mc"><div class="val" id="on-val">0</div><div class="lbl">On-Site</div></div>
+  </div>
+</header>
+<main>
+  <div id="cw"><canvas id="c"></canvas></div>
+  <aside>
+    <div>
+      <h2>Legend</h2>
+      <div class="leg">
+        <div class="li"><div class="sw" style="background:#1a3a2a;border:1px solid #3fb950"></div>Empty cell</div>
+        <div class="li"><div class="sw" style="background:#5c1a1a;border:1px solid #f85149"></div>Filled cell</div>
+        <div class="li"><div class="sw" style="background:#3a3000;border:1px solid #d29922"></div>Reserved</div>
+        <div class="li"><div class="sw" style="background:#0d2a4a;border:1px solid #1e6bb8"></div>Entry corridor</div>
+        <div class="li"><div class="sw" style="background:#2a0d0d;border:1px solid #8b1a1a"></div>Exit corridor</div>
+        <hr class="sep">
+        <div class="li"><div class="sw" style="background:#58a6ff;border-radius:50%"></div>Truck entering</div>
+        <div class="li"><div class="sw" style="background:#3fb950;border-radius:50%"></div>Truck moving</div>
+        <div class="li"><div class="sw" style="background:#f85149;border-radius:50%"></div>Truck dumping</div>
+        <div class="li"><div class="sw" style="background:#d29922;border-radius:50%"></div>Truck exiting</div>
+        <div class="li"><div class="sw" style="background:#888;border-radius:50%"></div>Truck waiting</div>
+      </div>
+    </div>
+    <hr class="sep">
+    <div><h2>Traffic Flow</h2>
+      <div class="leg" style="margin-top:4px">
+        <div class="li"><svg width="13" height="13"><line x1="1" y1="6" x2="12" y2="6" stroke="#1e6bb8" stroke-width="2"/></svg>Col 0 — Entry (↓)</div>
+        <div class="li"><svg width="13" height="13"><line x1="1" y1="6" x2="12" y2="6" stroke="#8b1a1a" stroke-width="2"/></svg>Col 1 — Exit (↑)</div>
+        <div class="li"><svg width="13" height="13"><line x1="1" y1="6" x2="12" y2="6" stroke="#f0a500" stroke-width="1.5" stroke-dasharray="3,2"/></svg>Truck trail</div>
+        <div class="li"><svg width="13" height="13"><line x1="1" y1="6" x2="12" y2="6" stroke="#ffffff33" stroke-width="1" stroke-dasharray="4,3"/></svg>Planned path</div>
+        <div class="li"><svg width="13" height="13"><line x1="1" y1="6" x2="12" y2="6" stroke="#ffffff22" stroke-width="1" stroke-dasharray="6,4"/></svg>Fill order (far→near)</div>
+      </div>
+    </div>
+    <hr class="sep">
+    <div><h2>Trucks</h2><div id="tlist"></div></div>
+    <hr class="sep">
+    <div>
+      <h2>Fill Progress</h2>
+      <div id="pw"><div id="pb"></div></div>
+      <div id="pl">0 / 0 cells</div>
+    </div>
+  </aside>
+</main>
+<script>
+const REFRESH_MS = {{ refresh_interval }} * 1000;
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+
+// ── State ──────────────────────────────────────────────────────────────────
+let gridInfo = { rows:0, cols:0, entry_points:[] };
+let gridState = {};
+let trucks = [];
+
+// Layout margins: left/right for corridor labels, top/bottom for arrows
+const ML=70, MT=50, MR=50, MB=60;
+let CELL=14, OX=ML, OY=MT;
+
+// Smooth lerp per truck
+const anim = {};
+const LERP = 0.18;
+
+// Colour palette per truck id
+const PAL=['#f0a500','#a78bfa','#34d399','#fb7185','#60a5fa','#fbbf24','#f472b6','#4ade80'];
+const cmap={}; let ci=0;
+function tc(id){ if(!cmap[id]) cmap[id]=PAL[ci++%PAL.length]; return cmap[id]; }
+
+// Phase body colour
+const PC={ ENTERING:'#58a6ff', DUMPING:'#f85149', EXITING:'#d29922', WAITING:'#888', MOVING:'#3fb950' };
+
+let pulse=0;
+
+// ── Layout ─────────────────────────────────────────────────────────────────
+function resize(){
+  const w=document.getElementById('cw');
+  canvas.width=w.clientWidth; canvas.height=w.clientHeight;
+  layout();
+}
+function layout(){
+  if(!gridInfo.rows||!gridInfo.cols) return;
+  const aw=canvas.width-ML-MR, ah=canvas.height-MT-MB;
+  const cw=Math.floor(aw/gridInfo.cols), ch=Math.floor(ah/gridInfo.rows);
+  CELL=Math.max(6,Math.min(cw,ch,24));
+  OX=ML+Math.floor((aw-gridInfo.cols*CELL)/2);
+  OY=MT+Math.floor((ah-gridInfo.rows*CELL)/2);
+}
+window.addEventListener('resize',resize);
+
+function px(r,c){ return {x:OX+c*CELL+CELL/2, y:OY+r*CELL+CELL/2}; }
+
+// ── Grid cells ─────────────────────────────────────────────────────────────
+function drawGrid(){
+  const rows=gridInfo.rows, cols=gridInfo.cols;
+  for(let r=0;r<rows;r++){
+    for(let c=0;c<cols;c++){
+      const key=r+','+c;
+      const st=gridState[key]||'EMPTY';
+      const x=OX+c*CELL, y=OY+r*CELL;
+      // Corridor background
+      if(c===0){
+        ctx.fillStyle='#0d2a4a'; ctx.fillRect(x,y,CELL,CELL);
+        ctx.strokeStyle='#1e4a7a'; ctx.lineWidth=0.5; ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+      } else if(c===1){
+        ctx.fillStyle='#2a0d0d'; ctx.fillRect(x,y,CELL,CELL);
+        ctx.strokeStyle='#5a1a1a'; ctx.lineWidth=0.5; ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+      } else {
+        const col = st==='FILLED'?{f:'#5c1a1a',s:'#9b2226'}:
+                    st==='RESERVED'?{f:'#3a3000',s:'#b5830a'}:
+                    {f:'#1a3a2a',s:'#2d6a4f'};
+        ctx.fillStyle=col.f; ctx.strokeStyle=col.s; ctx.lineWidth=0.5;
+        ctx.fillRect(x,y,CELL,CELL);
+        ctx.strokeRect(x+.5,y+.5,CELL-1,CELL-1);
+      }
+    }
+  }
+}
+
+// ── Corridor lane lines & labels ───────────────────────────────────────────
+function drawCorridors(){
+  const rows=gridInfo.rows;
+  if(!rows) return;
+
+  // Entry corridor (col 0) — blue, arrows pointing DOWN
+  const ex0=OX+0*CELL+CELL/2;
+  const ey0=OY; const ey1=OY+rows*CELL;
+
+  // Solid blue line down col 0
+  ctx.save();
+  ctx.strokeStyle='rgba(30,107,184,0.7)'; ctx.lineWidth=2;
+  ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(ex0,ey0); ctx.lineTo(ex0,ey1); ctx.stroke();
+
+  // Downward arrows along col 0
+  const step=Math.max(2,Math.floor(rows/4));
+  for(let r=0;r<rows;r+=step){
+    const ay=OY+r*CELL+CELL/2;
+    _arrowHead(ex0,ay,'down','rgba(88,166,255,0.8)',5);
+  }
+
+  // "ENTRY ↓" label above col 0
+  ctx.fillStyle='#58a6ff'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('ENTRY',ex0,OY-28);
+  ctx.fillText('↓',ex0,OY-16);
+
+  // Exit corridor (col 1) — red, arrows pointing UP
+  const ex1=OX+1*CELL+CELL/2;
+  ctx.strokeStyle='rgba(139,26,26,0.7)'; ctx.lineWidth=2;
+  ctx.beginPath(); ctx.moveTo(ex1,ey0); ctx.lineTo(ex1,ey1); ctx.stroke();
+
+  for(let r=rows-1;r>=0;r-=step){
+    const ay=OY+r*CELL+CELL/2;
+    _arrowHead(ex1,ay,'up','rgba(248,81,73,0.8)',5);
+  }
+
+  ctx.fillStyle='#f85149'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('EXIT',ex1,OY-28);
+  ctx.fillText('↑',ex1,OY-16);
+
+  // Entry gate arrow from left
+  const gateY=OY+CELL/2;
+  ctx.strokeStyle='rgba(88,166,255,0.9)'; ctx.lineWidth=2; ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(OX-ML+8,gateY); ctx.lineTo(OX-4,gateY); ctx.stroke();
+  ctx.setLineDash([]);
+  _arrowHead(OX-2,gateY,'right','rgba(88,166,255,0.9)',7);
+  ctx.fillStyle='rgba(88,166,255,0.9)'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('GATE IN',OX-ML/2,gateY-10);
+
+  // Exit gate arrow going up out of grid
+  const exitX=OX+1*CELL+CELL/2;
+  ctx.strokeStyle='rgba(248,81,73,0.9)'; ctx.lineWidth=2; ctx.setLineDash([5,3]);
+  ctx.beginPath(); ctx.moveTo(exitX,OY-4); ctx.lineTo(exitX,OY-MT+10); ctx.stroke();
+  ctx.setLineDash([]);
+  _arrowHead(exitX,OY-MT+8,'up','rgba(248,81,73,0.9)',7);
+  ctx.fillStyle='rgba(248,81,73,0.9)'; ctx.font='bold 9px sans-serif'; ctx.textAlign='center';
+  ctx.fillText('GATE OUT',exitX,OY-MT+4);
+
+  // Fill-order indicator — diagonal arrow bottom-right → top-left
+  if(gridInfo.rows>1&&gridInfo.cols>2){
+    const fx1=OX+gridInfo.cols*CELL-CELL/2, fy1=OY+gridInfo.rows*CELL-CELL/2;
+    const fx2=OX+2*CELL+CELL/2,             fy2=OY+CELL/2;
+    ctx.strokeStyle='rgba(255,255,255,0.10)'; ctx.lineWidth=1.5; ctx.setLineDash([6,4]);
+    ctx.beginPath(); ctx.moveTo(fx1,fy1); ctx.lineTo(fx2,fy2); ctx.stroke();
+    ctx.setLineDash([]);
+    _arrowHead(fx2,fy2,'up','rgba(255,255,255,0.18)',6);
+    ctx.fillStyle='rgba(255,255,255,0.22)'; ctx.font='7px sans-serif'; ctx.textAlign='center';
+    ctx.fillText('FILL ORDER',OX+gridInfo.cols*CELL-CELL,OY+gridInfo.rows*CELL+12);
+  }
+
+  ctx.restore();
+}
+
+function _arrowHead(x,y,dir,color,s){
+  ctx.save(); ctx.fillStyle=color; ctx.setLineDash([]);
+  ctx.beginPath();
+  if(dir==='down'){ ctx.moveTo(x,y+s); ctx.lineTo(x-s*.6,y-s*.4); ctx.lineTo(x+s*.6,y-s*.4); }
+  if(dir==='up')  { ctx.moveTo(x,y-s); ctx.lineTo(x-s*.6,y+s*.4); ctx.lineTo(x+s*.6,y+s*.4); }
+  if(dir==='right'){ ctx.moveTo(x+s,y); ctx.lineTo(x-s*.4,y-s*.6); ctx.lineTo(x-s*.4,y+s*.6); }
+  if(dir==='left') { ctx.moveTo(x-s,y); ctx.lineTo(x+s*.4,y-s*.6); ctx.lineTo(x+s*.4,y+s*.6); }
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// ── Row labels ─────────────────────────────────────────────────────────────
+function drawRowLabels(){
+  ctx.save(); ctx.fillStyle='#444'; ctx.font='8px monospace'; ctx.textAlign='right';
+  for(let r=0;r<gridInfo.rows;r++){
+    ctx.fillText('R'+r, OX-4, OY+r*CELL+CELL/2+3);
+  }
+  ctx.restore();
+}
+
+// ── Trails ─────────────────────────────────────────────────────────────────
+function drawTrails(){
+  for(const t of trucks){
+    if(!t.trail||t.trail.length<2||t.phase==='OFFSITE') continue;
+    const base=tc(t.truck_id);
+    const n=t.trail.length;
+    ctx.save(); ctx.lineWidth=1.5;
+    for(let i=1;i<n;i++){
+      const alpha=Math.round((0.1+0.55*(i/n))*255).toString(16).padStart(2,'0');
+      ctx.strokeStyle=base+alpha;
+      ctx.setLineDash([2,2]);
+      ctx.beginPath();
+      const a=px(t.trail[i-1][0],t.trail[i-1][1]);
+      const b=px(t.trail[i][0],t.trail[i][1]);
+      ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+    }
+    ctx.restore();
+  }
+}
+
+// ── Planned path line to target ────────────────────────────────────────────
+function drawPaths(){
+  for(const t of trucks){
+    if(!t.current_cell||!t.assigned_cell||t.phase==='OFFSITE'||t.phase==='EXITING') continue;
+    const col=tc(t.truck_id);
+    const f=px(t.current_cell[0],t.current_cell[1]);
+    const to=px(t.assigned_cell[0],t.assigned_cell[1]);
+    ctx.save();
+    ctx.setLineDash([4,4]); ctx.lineWidth=1; ctx.strokeStyle=col+'44';
+    ctx.beginPath(); ctx.moveTo(f.x,f.y); ctx.lineTo(to.x,to.y); ctx.stroke();
+    // Target crosshair
+    ctx.setLineDash([]); ctx.strokeStyle=col+'99'; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(to.x,to.y,CELL*.45,0,Math.PI*2); ctx.stroke();
+    const cr=CELL*.22;
+    ctx.beginPath(); ctx.moveTo(to.x-cr,to.y); ctx.lineTo(to.x+cr,to.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(to.x,to.y-cr); ctx.lineTo(to.x,to.y+cr); ctx.stroke();
+    ctx.restore();
+  }
+}
+
+// ── Dump pulse ─────────────────────────────────────────────────────────────
+function drawPulse(){
+  pulse=(pulse+0.06)%(Math.PI*2);
+  for(const t of trucks){
+    if(t.phase!=='DUMPING'||!t.current_cell) continue;
+    const a=anim[t.truck_id]; const tgt=px(t.current_cell[0],t.current_cell[1]);
+    const ax=a?a.x:tgt.x, ay=a?a.y:tgt.y;
+    for(let i=0;i<3;i++){
+      const r=CELL*(0.7+0.5*i+0.35*Math.abs(Math.sin(pulse+i*1.1)));
+      const alpha=Math.round((0.5-i*0.15)*255).toString(16).padStart(2,'0');
+      ctx.save(); ctx.strokeStyle='#f85149'+alpha; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.arc(ax,ay,r,0,Math.PI*2); ctx.stroke();
+      ctx.restore();
+    }
+  }
+}
+
+// ── Trucks ─────────────────────────────────────────────────────────────────
+function drawTrucks(){
+  for(const t of trucks){
+    if(t.phase==='OFFSITE'||!t.current_cell) continue;
+    const base=tc(t.truck_id);
+    const body=PC[t.phase]||base;
+    const a=anim[t.truck_id];
+    const tgt=px(t.current_cell[0],t.current_cell[1]);
+    const ax=a?a.x:tgt.x, ay=a?a.y:tgt.y;
+    const s=Math.max(CELL*0.76,7);
+
+    // Glow
+    ctx.save();
+    ctx.shadowColor=body; ctx.shadowBlur=16;
+    ctx.fillStyle=body;
+    ctx.beginPath();
+    if(ctx.roundRect) ctx.roundRect(ax-s/2,ay-s/2,s,s,3);
+    else ctx.rect(ax-s/2,ay-s/2,s,s);
+    ctx.fill();
+    ctx.restore();
+
+    // Status ring
+    const ring=PC[t.phase]||base;
+    ctx.save(); ctx.strokeStyle=ring; ctx.lineWidth=1.5;
+    ctx.beginPath(); ctx.arc(ax,ay,s/2+3,0,Math.PI*2); ctx.stroke();
+    ctx.restore();
+
+    // Label
+    if(CELL>=9){
+      ctx.save(); ctx.fillStyle='#000';
+      ctx.font='bold '+Math.max(6,Math.floor(CELL*.34))+'px monospace';
+      ctx.textAlign='center'; ctx.textBaseline='middle';
+      ctx.fillText(t.truck_id.replace('truck_','T'),ax,ay);
+      ctx.restore();
+    }
+
+    // Direction arrow
+    if(t.trail&&t.trail.length>=2){
+      const prev=px(t.trail[t.trail.length-2][0],t.trail[t.trail.length-2][1]);
+      const dx=ax-prev.x, dy=ay-prev.y;
+      if(Math.abs(dx)+Math.abs(dy)>0.5){
+        const angle=Math.atan2(dy,dx);
+        ctx.save(); ctx.translate(ax,ay); ctx.rotate(angle);
+        ctx.fillStyle='rgba(255,255,255,0.95)';
+        ctx.beginPath();
+        const as=s/2+8;
+        ctx.moveTo(as,0); ctx.lineTo(as-5,-3); ctx.lineTo(as-5,3);
+        ctx.closePath(); ctx.fill(); ctx.restore();
+      }
+    }
+  }
+}
+
+// ── Animation loop ─────────────────────────────────────────────────────────
+function animStep(){
+  for(const t of trucks){
+    if(t.phase==='OFFSITE'||!t.current_cell) continue;
+    const tgt=px(t.current_cell[0],t.current_cell[1]);
+    if(!anim[t.truck_id]) anim[t.truck_id]={x:tgt.x,y:tgt.y};
+    const a=anim[t.truck_id];
+    a.x+=(tgt.x-a.x)*LERP; a.y+=(tgt.y-a.y)*LERP;
+  }
+}
+
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  drawGrid();
+  drawCorridors();
+  drawRowLabels();
+  drawTrails();
+  drawPaths();
+  drawPulse();
+  drawTrucks();
+}
+
+function loop(){ animStep(); render(); requestAnimationFrame(loop); }
+
+// ── Data fetching ──────────────────────────────────────────────────────────
+async function fetchGridInfo(){
+  try{
+    const d=await(await fetch('/api/grid/info')).json();
+    gridInfo=d; layout();
+  }catch(e){console.error(e);}
+}
+
+async function fetchGrid(){
+  try{
+    const raw=await(await fetch('/api/grid')).json();
+    gridState={};
+    for(const [k,v] of Object.entries(raw)) gridState[k]=v.toUpperCase();
+  }catch(e){console.error(e);}
+}
+
+async function fetchTrucks(){
+  try{
+    trucks=await(await fetch('/api/trucks')).json();
+    updateSidebar();
+  }catch(e){console.error(e);}
+}
+
+async function fetchMetrics(){
+  try{
+    const d=await(await fetch('/api/metrics')).json();
+    document.getElementById('eff-val').textContent=(d.packing_efficiency||0).toFixed(1)+'%';
+    document.getElementById('ela-val').textContent=(d.elapsed_seconds||0).toFixed(1)+'s';
+    document.getElementById('col-val').textContent=d.collision_avoidances||0;
+    document.getElementById('reas-val').textContent=d.reassignments||0;
+    document.getElementById('on-val').textContent=trucks.filter(t=>t.phase!=='OFFSITE').length;
+    const pct=Math.min(d.packing_efficiency||0,100);
+    document.getElementById('pb').style.width=pct+'%';
+    const total=Object.keys(gridState).length;
+    const filled=Object.values(gridState).filter(s=>s==='FILLED').length;
+    document.getElementById('pl').textContent=filled+' / '+total+' cells';
+  }catch(e){console.error(e);}
+}
+
+function updateSidebar(){
+  const list=document.getElementById('tlist');
+  list.innerHTML='';
+  const sorted=[...trucks].sort((a,b)=>{
+    const ao=a.phase==='OFFSITE'?1:0, bo=b.phase==='OFFSITE'?1:0;
+    return ao-bo||a.truck_id.localeCompare(b.truck_id);
+  });
+  for(const t of sorted){
+    const col=tc(t.truck_id);
+    const pos=t.current_cell?'('+t.current_cell[0]+','+t.current_cell[1]+')':'—';
+    const asgn=t.assigned_cell?'('+t.assigned_cell[0]+','+t.assigned_cell[1]+')':'—';
+    const card=document.createElement('div');
+    card.className='tc'; card.style.borderLeftColor=col;
+    card.innerHTML=
+      '<div class="tid" style="color:'+col+'">&#128666; '+t.truck_id+'</div>'+
+      '<div class="row">Phase: <span class="ph-'+(t.phase||'OFFSITE')+'">'+(t.phase||'OFFSITE')+'</span></div>'+
+      '<div class="row">Pos: <span>'+pos+'</span></div>'+
+      '<div class="row">Target: <span>'+asgn+'</span></div>';
+    list.appendChild(card);
+  }
+}
+
+async function poll(){
+  await fetchGrid();
+  await fetchTrucks();
+  await fetchMetrics();
+}
+
+(async()=>{
+  resize();
+  await fetchGridInfo();
+  await poll();
+  loop();
+  setInterval(poll,REFRESH_MS);
+})();
+</script>
+</body>
+</html>

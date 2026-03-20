@@ -1,0 +1,16 @@
+torch
+torchvision
+tensorflow
+onnx
+onnxruntime
+onnxscript
+shapely
+pyproj
+flask
+pyyaml
+hypothesis
+pytest
+Pillow
+numpy
+matplotlib
+scikit-learn
